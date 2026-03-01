@@ -34,6 +34,7 @@ static const char help[] =
     "       tcc [options...] -run infile (or --) [arguments...]\n"
     "General options:\n"
     "  -c           compile only - generate an object file\n"
+    "  -cfilt       list a symbols of type function that match a pattern\n"
     "  -o outfile   set output filename\n"
     "  -run         run compiled source [with custom stdin: -rstdin FILE]\n"
     "  -fflag       set or reset (with 'no-' prefix) 'flag' (see tcc -hh)\n"

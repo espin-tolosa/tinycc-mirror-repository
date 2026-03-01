@@ -98,6 +98,9 @@ LIBTCCAPI void *tcc_get_symbol(TCCState *s, const char *name);
 LIBTCCAPI void tcc_list_symbols(TCCState *s, void *ctx,
     void (*symbol_cb)(void *ctx, const char *name, const void *val));
 
+/* list all fuctions declarations matching the pattern float (*) (float,float,float) */
+LIBTCCAPI const char **tcc_cfilt(TCCState *s);
+
 /* experimental/advanced section (see libtcc_test_mt.c for an example) */
 
 /* catch runtime exceptions (optionally limit backtraces at top_func),

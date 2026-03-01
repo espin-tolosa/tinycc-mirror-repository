@@ -736,6 +736,7 @@ struct sym_attr {
 };
 
 struct TCCState {
+    unsigned char cfilt; /* if true, list a symbols of type function that match a pattern */
     unsigned char verbose; /* if true, display some information during compilation */
     unsigned char nostdinc; /* if true, no standard headers are added */
     unsigned char nostdlib; /* if true, no standard libraries are added */
