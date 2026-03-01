@@ -99,7 +99,13 @@ LIBTCCAPI void tcc_list_symbols(TCCState *s, void *ctx,
     void (*symbol_cb)(void *ctx, const char *name, const void *val));
 
 /* list all fuctions declarations matching the pattern float (*) (float,float,float) */
-LIBTCCAPI const char **tcc_cfilt(TCCState *s);
+LIBTCCAPI char **tcc_cfilt(TCCState *s, const char *filename);
+
+LIBTCCAPI char **tcc_cfilt_get_result(void);
+
+
+/* set compiler and linker flags suited for DLL export without adding __decl(export) */
+LIBTCCAPI int tcc_set_dll_export_flags(TCCState *s);
 
 /* experimental/advanced section (see libtcc_test_mt.c for an example) */
 

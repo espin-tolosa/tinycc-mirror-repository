@@ -420,10 +420,17 @@ redo:
     else if (s->do_bench)
         tcc_print_stats(s, end_time - start_time);
 
+    if(s->cfilt) {
+        char **iter = tcc_cfilt_get_result();
+        while(*iter)
+           printf(" %s\n", *(iter++));
+    }
+
     tcc_delete(s);
     if (!done)
         goto redo;
     if (ppfp && ppfp != stdout)
         fclose(ppfp);
+
     return ret;
 }

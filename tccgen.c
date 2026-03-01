@@ -76,6 +76,9 @@ ST_DATA const char *funcname;
 ST_DATA CType int_type, func_old_type, char_type, char_pointer_type;
 static CString initstr;
 
+static char * m_cfilt[5000] = { 0 };
+static int    m_cflit_len   = 0;
+
 #if PTR_SIZE == 4
 #define VT_SIZE_T (VT_INT | VT_UNSIGNED)
 #define VT_PTRDIFF_T VT_INT
@@ -8924,19 +8927,38 @@ static int decl(int l)
     return 0;
 }
 
-LIBTCCAPI const char **tcc_cfilt(TCCState *s)
+LIBTCCAPI int tcc_set_dll_export_flags(TCCState *s)
 {
-    static const char * ret[] = {"TBD", NULL};
+    s->rdynamic         = 1; /* export all symbols  by default */
+ //   s->do_debug         = 1;
+ //   s->do_bounds_check  = 1;
+ //   s->do_backtrace     = 1;
+ //   s->warn_all         = 1;
+ //   s->warn_error       = 1;
 
-    s->rdynamic = 1; /* export all symbols  by default */
-    s->warn_all = 1;
-    s->warn_error = 1;
-    s->do_debug = 1;
-    s->do_bounds_check = 1;
+    return 1;
+}
 
-    s->do_backtrace = 1;
+LIBTCCAPI char **tcc_cfilt_get_result(void)
+{
+    return( m_cfilt );
+}
 
-    return ( ret );
+LIBTCCAPI char **tcc_cfilt(TCCState *s, const char *filename)
+{
+    s->cfilt        = 1;
+
+    for( int i = 0; i < m_cflit_len; ++i )
+    {
+        tcc_free( m_cfilt[i] );
+        m_cfilt[i] = NULL;
+    }
+
+    m_cflit_len = 0;
+
+    tcc_add_file_internal(s, filename, s->filetype | AFF_PRINT_ERROR);
+
+    return ( m_cfilt );
 }
 
 static void cfilt_symbol(int v, CType *type, const int * expect_btypes, int sizeof_btypes)
@@ -8967,7 +8989,7 @@ static void cfilt_symbol(int v, CType *type, const int * expect_btypes, int size
     if (p)
         return;
 
-    printf(" %s\n", get_tok_str(v, NULL));
+    m_cfilt[ m_cflit_len++ ] = tcc_strdup( get_tok_str(v, NULL) );
 }
 
 /* ------------------------------------------------------------------------- */

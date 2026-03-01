@@ -21,7 +21,8 @@ TESTS = \
  pp-dir \
  memtest \
  dlltest \
- cross-test
+ cross-test \
+ libtcc_cfilt
 
 # test4_static -- Not all relocation types are implemented yet.
 # asmtest / asmtest2 -- minor differences with gcc
@@ -102,6 +103,11 @@ libtcc_test$(EXESUF): libtcc_test.c
 
 libtcc_test_mt$(EXESUF): libtcc_test_mt.c
 	$(CC) -o $@ $< $(CFLAGS) $(-LTCC) $(LIBS)
+
+libtcc_cfilt:
+	@echo ------------ $@ ------------
+	@$(CC) libtcc_cfilt.c -o libtcc_cfilt $(TCCFLAGS) $(-LTCC) $(LIBS)
+	./libtcc_cfilt libtcc_cfilt_input.c
 
 %-dir:
 	@echo ------------ $@ ------------
@@ -272,7 +278,7 @@ vla_test-run: vla_test$(EXESUF)
 	@echo ------------ $@ ------------
 	./vla_test$(EXESUF)
 
-.PHONY: abitest vla_test tccb
+.PHONY: abitest vla_test tccb libtcc_cfilt
 
 asm-c-connect$(EXESUF): asm-c-connect-1.c asm-c-connect-2.c
 	$(TCC) -o $@ $^
