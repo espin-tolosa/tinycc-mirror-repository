@@ -1,5 +1,5 @@
-/* merged_cfilt_giant_test.c */
-/* giant cfilt torture test */
+/* merged_cfilt_ptr_test.c */
+/* pointer-based cfilt torture test */
 
 #include <stdio.h>
 
@@ -8,11 +8,12 @@
 /* ------------------------------------------------ */
 
 typedef float F;
+typedef void  V;
+
 typedef const float CF;
 typedef volatile float VF;
 
 typedef F f32;
-typedef f32 real32;
 typedef const f32 cf32;
 typedef volatile f32 vf32;
 
@@ -20,283 +21,173 @@ typedef F F1;
 typedef F1 F2;
 typedef F2 F3;
 
-typedef CF CF1;
-typedef VF VF1;
+typedef void V1;
+typedef V1 V2;
 
-typedef f32 f32_alias;
+/* pointer typedefs */
 
-/* arrays */
+typedef float *pf32;
+typedef const float *cpf32;
+typedef void *pvoid;
 
-typedef F arr3[3];
-typedef f32 vec3f[3];
+typedef pf32 pf32_alias;
+typedef cpf32 cpf32_alias;
 
-/* function pointers */
-
-typedef F (*FN3)(F,F,F);
-typedef f32 (*func3)(f32,f32,f32);
+typedef float arr3[3];
+typedef float (*fn_bad)(float,float,float);
 
 /* structs */
 
-typedef struct
-{
-    F x;
-    F y;
-    F z;
-} V3;
-
-typedef V3 Vec3;
-typedef Vec3 VecAlias;
-
-/* ------------------------------------------------ */
-/* globals                                          */
-/* ------------------------------------------------ */
-
-F g1 = 1;
-CF g2 = 2;
-VF g3 = 3;
-
-f32 g_scale = 2.0f;
-f32 g_bias = 1.0f;
-
-V3 gv = {1,2,3};
-Vec3 g_vec = {1,2,3};
-
-FN3 gfn;
-func3 g_ptr;
+typedef struct { float x,y,z; } V3;
 
 /* ------------------------------------------------ */
 /* VALID MATCHES                                    */
 /* ------------------------------------------------ */
 
-float match_basic(float a,float b,float c){ return a+b+c; }
+void match_basic(float *t, float *y, int size, void *dst) {}
 
-F match_typedef(F a,F b,F c){ return a+b+c; }
+void match_typedef(pf32 t, pf32 y, int size, pvoid dst) {}
 
-F3 match_chain(F3 a,F3 b,F3 c){ return a+b+c; }
+void match_const(const float *t, const float *y, int size, void *dst) {}
 
-CF match_const_return(F a,F b,F c){ return a+b+c; }
+void match_mixed(const float *t, float *y, int size, void *dst) {}
 
-VF match_volatile_return(F a,F b,F c){ return a+b+c; }
+void match_typedef_chain(F *t, F1 *y, int size, V *dst) {}
 
-static float match_static(float a,float b,float c){ return a*b+c; }
+void match_nested_typedef(pf32_alias t, cpf32_alias y, int size, V2 *dst) {}
 
-inline float match_inline(float a,float b,float c){ return a*b*c; }
+static void match_static(float *t, float *y, int size, void *dst) {}
 
-float match_global(float a,float b,float c){ return a+b+c+g1+g2+g3; }
+inline void match_inline(float *t, float *y, int size, void *dst) {}
 
-float match_struct_use(float a,float b,float c){ return a+b+c+gv.x; }
+void (match_paren)(float *t, float *y, int size, void *dst) {}
 
-/* prototype chaos */
+void match_proto(float*, float*, int, void*);
+void match_proto(float *t, float *y, int size, void *dst) {}
 
-float match_proto(float,float,float);
-float match_proto(float a,float b,float c){ return a+b+c; }
+void match_array_decay(float t[3], float y[3], int size, void *dst) {}
 
-/* parentheses */
+void match_array_typedef(arr3 t, arr3 y, int size, void *dst) {}
 
-float (match_paren)(float a,float b,float c){ return a+b+c; }
-
-/* typedef params */
-
-float match_typedef_params(F a,F1 b,F2 c){ return a+b+c; }
-
-/* typedef args */
-
-float match_typedef_args(f32 a,f32 b,f32 c){ return a+b+c; }
-
-/* typedef return */
-
-f32 match_typedef_return(float a,float b,float c){ return a+b+c; }
-
-/* both */
-
-f32 match_typedef_all(f32 a,f32 b,f32 c){ return a+b+c; }
-
-/* const typedef */
-
-float match_const_typedef(cf32 a,cf32 b,cf32 c){ return a+b+c; }
-
-/* volatile typedef */
-
-float match_volatile_typedef(vf32 a,vf32 b,vf32 c){ return a+b+c; }
-
-/* nested typedef */
-
-f32_alias match_nested_typedef(f32_alias a,f32_alias b,f32_alias c)
-{
-    return a+b+c;
-}
-
-/* using globals */
-
-float match_global_use(float a,float b,float c)
-{
-    return a+b+c+g_scale+g_bias;
-}
-
-/* struct access */
-
-float match_struct(float a,float b,float c)
-{
-    return a + g_vec.x + b + c;
-}
-
-/* redeclaration */
-
-float match_redeclare(float,float,float);
-extern float match_redeclare(float,float,float);
-float match_redeclare(float a,float b,float c){ return a+b+c; }
-
-/* K&R */
-
-float match_knr(a,b,c)
-float a;
-float b;
-float c;
-{
-    return a+b+c;
-}
-
-/* conditional */
+void match_void_typedef(float *t, float *y, int size, V *dst) {}
 
 #if 1
-float match_ifdef(float a,float b,float c){ return a+b+c; }
+void match_ifdef(float *t, float *y, int size, void *dst) {}
 #endif
 
-/* wrapper */
+#define GEN(name) \
+void match_##name(float *t, float *y, int size, void *dst) {}
 
-float wrapper(float a,float b,float c)
-{
-    {
-        float t = a+b;
-        t += c;
-    }
-    return match_basic(a,b,c);
-}
+GEN(macro1)
+GEN(macro2)
 
-/* ------------------------------------------------ */
-/* MACRO GENERATED                                  */
-/* ------------------------------------------------ */
+#define P float *
+#define D void *
 
-#define GEN_MATCH(name) \
-float match_##name(float a,float b,float c){ return a+b+c; }
-
-GEN_MATCH(macro1)
-GEN_MATCH(macro2)
-GEN_MATCH(macro3)
-
-#define MAKE_MATCH(name) \
-float match_##name(float a,float b,float c){return a+b+c;}
-
-MAKE_MATCH(macro_a)
-MAKE_MATCH(macro_b)
-MAKE_MATCH(macro_c)
-
-#define MRET float
-#define MPARAM float
-
-MRET match_macro_nested(MPARAM a,MPARAM b,MPARAM c)
-{
-    return a+b+c;
-}
+void match_macro_types(P t, P y, int size, D dst) {}
 
 /* ------------------------------------------------ */
-/* TRAPS                                            */
+/* TRAPS (must NOT match)                           */
 /* ------------------------------------------------ */
-
-/* pointer */
-
-float trap_ptr(float *a,float b,float c){ return *a+b+c; }
-
-/* const pointer */
-
-float trap_const_ptr(const float *a,float b,float c){ return *a+b+c; }
-
-/* array */
-
-float trap_array(float a,float b,float c[3]){ return a+b+c[0]; }
-
-/* typedef array */
-
-float trap_typedef_array(arr3 a,float b,float c){ return a[0]+b+c; }
-
-/* struct */
-
-float trap_struct(V3 v,float b,float c){ return v.x+b+c; }
-
-/* struct typedef */
-
-float trap_struct_arg(Vec3 v,f32 b,f32 c){ return v.x + b + c; }
-
-/* fn pointer */
-
-float trap_fn(FN3 fn,float a,float b){ return fn(a,b,0); }
-
-float trap_fnptr(func3 fn,float a,float b){ return fn(a,b,0); }
 
 /* wrong return */
 
-double trap_return(float a,float b,float c){ return a+b+c; }
+int trap_return(float *t, float *y, int size, void *dst) {return 0;}
+
+float trap_return2(float *t, float *y, int size, void *dst) { return 0; }
 
 /* wrong arity */
 
-float trap_two(float a,float b){ return a+b; }
+void trap_3args(float *t, float *y, int size) {}
 
-float trap_four(float a,float b,float c,float d){ return a+b+c+d; }
+void trap_5args(float *t, float *y, int size, void *dst, int extra) {}
 
-/* typedef array */
+/* wrong pointer target */
 
-float match_array(vec3f v,float b,float c){ return v[0]+b+c; }
+void trap_int_ptr(int *t, float *y, int size, void *dst) {}
 
-/* pointer */
+void trap_double_ptr(double *t, float *y, int size, void *dst) {}
 
-float match_pointer(f32 *a,f32 b,f32 c){ return *a+b+c; }
+void trap_mixed_ptr(float *t, int *y, int size, void *dst) {}
+
+/* wrong dst */
+
+void trap_dst_float(float *t, float *y, int size, float *dst) {}
+
+void trap_dst_int(float *t, float *y, int size, int *dst) {}
+
+/* double pointer */
+
+void trap_double_ptr2(float **t, float *y, int size, void *dst) {}
+
+void trap_double_ptr3(float *t, float **y, int size, void *dst) {}
+
+/* pointer to pointer void */
+
+void trap_void_double(void **dst, float *y, int size, float *t) {}
+
+/* array of pointers (should fail) */
+
+void trap_ptr_array(float *t[3], float *y, int size, void *dst) {}
+
+/* function pointer */
+
+void trap_fn(fn_bad f, float *y, int size, void *dst) {}
+
+/* struct */
+
+void trap_struct(V3 v, float *y, int size, void *dst) {}
+
+/* const mismatch (should PASS ideally, but depends on policy) */
+
+void match_const_mismatch(float *t, const float *y, int size, void *dst) {}
+
+/* reordered */
+
+void match_reorder(float *y, float *t, int size, void *dst) {}
+
+/* name collision noise */
+
+float match_fake = 0;
 
 /* ------------------------------------------------ */
-/* other noise                                      */
+/* FUNCTION POINTERS (must NOT match)               */
 /* ------------------------------------------------ */
 
-float helper(float a){ return a*a; }
+void (*fn_ptr)(float*,float*,int,void*) = match_basic;
 
-int helper_int(int a,int b,int c){ return a+b+c; }
-
-static void helper_void(void){}
-
-float add(float a,float b,float c){ return a+b+c; }
-
-/* shadow */
-
-float noise_shadow(float x)
-{
-    float match_fake = 0;
-    return match_fake + x;
-}
-
-/* ------------------------------------------------ */
-/* function pointers                                */
-/* ------------------------------------------------ */
-
-float (*ptr_to_match)(float,float,float) = match_basic;
-
-float (*table2[])(float,float,float) =
+void (*table[])(float*,float*,int,void*) =
 {
     match_basic,
-    match_typedef,
-    match_struct_use
+    match_typedef
 };
 
 /* ------------------------------------------------ */
-/* main                                             */
+/* OTHER NOISE                                      */
 /* ------------------------------------------------ */
 
-int main()
+float helper(float x) { return x*x; }
+
+int helper_int(int a,int b,int c) { return a+b+c; }
+
+static void helper_void(void) {}
+
+void unrelated(float *t) {}
+
+void also_noise(int *x, int y) {}
+
+/* ------------------------------------------------ */
+/* MAIN                                             */
+/* ------------------------------------------------ */
+
+int main(void)
 {
-    float r = 0;
+    float data[4] = {1,2,3,4};
+    float out[4];
 
-    r += match_basic(1,2,3);
-    r += match_typedef(1,2,3);
-    r += match_struct_use(1,2,3);
+    match_basic(data, data, 4, out);
+    match_typedef(data, data, 4, out);
 
-    printf("%f\n", r);
-
+    printf("ok\n");
     return 0;
 }

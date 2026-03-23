@@ -163,7 +163,7 @@ static int get_temp_local_var(int size,int align,int *r2);
 static void cast_error(CType *st, CType *dt);
 static void end_switch(void);
 static void do_Static_assert(void);
-static void cfilt_symbol(int v, CType *type, const int *expect_btypes, int nb_btypes);
+static void cfilt_symbol(int v, CType *type, const int * expect_ptr, const int * expect_btypes, int sizeof_btypes);
 
 /* ------------------------------------------------------------------------- */
 /* Automagical code suppression */
@@ -8788,8 +8788,21 @@ static int decl(int l)
 
                 if(tcc_state->cfilt) /* Hook to the AST after parse decl */
                 {
-                    const int expect_btypes[] = { VT_FLOAT, VT_FLOAT, VT_FLOAT, VT_FLOAT, };
-                    cfilt_symbol(v, &type, expect_btypes, sizeof(expect_btypes));
+                    const int expect_ptr[] = { 0,
+                        VT_PTR,
+                        VT_PTR,
+                        0,
+                        VT_PTR,
+                    };
+
+                    const int expect_btypes[] = { VT_VOID,
+                        VT_FLOAT,
+                        VT_FLOAT,
+                        VT_INT,
+                        VT_VOID
+                    };
+
+                    cfilt_symbol(v, &type, expect_ptr, expect_btypes, sizeof(expect_btypes));
                 }
 
                 /* reject abstract declarators in function definition
@@ -8961,7 +8974,7 @@ LIBTCCAPI char **tcc_cfilt(TCCState *s, const char *filename)
     return ( m_cfilt );
 }
 
-static void cfilt_symbol(int v, CType *type, const int * expect_btypes, int sizeof_btypes)
+static void cfilt_symbol(int v, CType *type, const int * expect_ptr, const int * expect_btypes, int sizeof_btypes)
 {
     CType *t;
     Sym   *p;
@@ -8980,10 +8993,28 @@ static void cfilt_symbol(int v, CType *type, const int * expect_btypes, int size
     p = type->ref->next;
 
     for (int i = 1; i < sizeof_btypes/sizeof(*expect_btypes); i++) {
-        if (!p) return;
-        if ((p->type.t & VT_PTR) != 0) return;
-        if ((p->type.t & VT_BTYPE) != expect_btypes[ i ]) return;
-        p = p->next;
+        if (!p)
+            return;
+
+        if(expect_ptr[i] == VT_PTR)
+        {
+            if((p->type.t & VT_PTR) && (p->type.ref != NULL) && ((p->type.ref->type.t & VT_BTYPE) == expect_btypes[i]))
+            {
+                p = p->next;
+                continue;
+            }
+        }
+
+        else
+        {
+            if((p->type.t & VT_BTYPE) == expect_btypes[i])
+            {
+                p = p->next;
+                continue;
+            }
+        }
+
+        return;
     }
 
     if (p)
